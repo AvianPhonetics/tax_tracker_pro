@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#2563eb">
+    <title>Tax Deduction Tracker</title>
+    <!-- Tesseract.js для OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #f0f4ff;
+            color: #1a1a1a;
+            padding-bottom: 80px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .app-header {
+            background: #2563eb;
+            color: white;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(37,99,235,0.3);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .app-header h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .lang-btn.active {
+            background: white;
+            color: #2563eb;
+        }
+        .add-btn {
+            background: white;
+            color: #2563eb;
+            border: none;
+            font-size: 1.6rem;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #dbeafe;
+            position: sticky;
+            top: 68px;
+            z-index: 9;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 6px;
+            font-weight: 600;
+            color: #9ca3af;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        .view {
+            padding: 16px;
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #374151;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: white;
+        }
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #1a1a1a;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #2563eb;
+            color: #2563eb;
+            padding: 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .transaction-card {
+            background: white;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            border: 1px solid #e5e7eb;
+        }
+        .transaction-info h4 {
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+        .transaction-info .meta {
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+        .transaction-amount {
+            font-weight: 700;
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+        .income-amount { color: #059669; }
+        .expense-amount { color: #dc2626; }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 4px 8px;
+        }
+        .empty {
+            text-align: center;
+            color: #9ca3af;
+            padding: 40px 20px;
+            font-size: 0.9rem;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            border: 1px solid #e5e7eb;
+        }
+        .stat-card h3 {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 6px;
+        }
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .positive { color: #059669; }
+        .negative { color: #dc2626; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .tax-estimate {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 16px;
+            border-radius: 16px;
+            margin-top: 8px;
+        }
+        .tax-estimate.hidden {
+            display: none;
+        }
+        .tax-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .tax-selector select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            flex: 1;
+            min-width: 120px;
+        }
+        .show-tax-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        .show-tax-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #2563eb;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 100;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.open {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 24px 24px 0 0;
+            padding: 24px 20px 32px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal h3 {
+            margin-bottom: 16px;
+            font-size: 1.2rem;
+        }
+        .fab {
+            position: fixed;
+            bottom: 20px; right: 20px;
+            background: #2563eb;
+            color: white;
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 4px 15px rgba(37,99,235,0.4);
+            cursor: pointer;
+            z-index: 20;
+            border: none;
+        }
+        .fab-scan {
+            bottom: 86px;
+            right: 20px;
+            background: #10b981;
+            width: 52px;
+            height: 52px;
+            font-size: 1.4rem;
+        }
+        .scanner-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .scanner-container video, .scanner-container canvas {
+            width: 100%;
+            max-height: 60vh;
+            border-radius: 16px;
+            background: #000;
+            object-fit: cover;
+        }
+        .scanner-container .scan-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            width: 100%;
+        }
+        .scanner-container .scan-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .btn-capture {
+            background: #2563eb;
+            color: white;
+        }
+        .btn-close-scan {
+            background: #e5e7eb;
+            color: #1a1a1a;
+        }
+        .ocr-status {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #6b7280;
+            text-align: center;
+            min-height: 24px;
+        }
+
+        @media (min-width: 500px) {
+            .view { max-width: 400px; margin: 0 auto; }
+            .modal { border-radius: 24px; margin-bottom: 20px; }
+            .app-header { padding: 16px 24px; }
+        }
+        @media (max-width: 420px) {
+            .app-header h1 { font-size: 0.95rem; }
+            .tab { font-size: 0.75rem; padding: 10px 4px; }
+            .stat-card .value { font-size: 1.5rem; }
+            .grid-2 { gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="app-header">
+    <h1><span data-i18n="appTitle">🧾 Налоговый трекер</span></h1>
+    <div class="header-actions">
+        <button class="lang-btn active" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+        <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+        <button class="add-btn" onclick="openModal()">+</button>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <div class="tab active" data-tab="dashboard" data-i18n="tabDashboard">Панель</div>
+    <div class="tab" data-tab="income" data-i18n="tabIncome">Доходы</div>
+    <div class="tab" data-tab="expenses" data-i18n="tabExpenses">Расходы</div>
+</div>
+
+<!-- Dashboard View -->
+<div id="dashboard-view" class="view active">
+    <div id="dashboard-content"></div>
+</div>
+
+<!-- Income View -->
+<div id="income-view" class="view">
+    <div id="income-list"></div>
+</div>
+
+<!-- Expenses View -->
+<div id="expenses-view" class="view">
+    <div id="expenses-list"></div>
+</div>
+
+<!-- Modal for add/edit transaction -->
+<div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+        <h3 id="modal-title" data-i18n="modalAddTitle">Добавить операцию</h3>
+        <div class="form-group">
+            <label data-i18n="typeLabel">Тип</label>
+            <select id="trans-type">
+                <option value="income" data-i18n="incomeOption">Доход</option>
+                <option value="expense" data-i18n="expenseOption">Расход</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label data-i18n="amountLabel">Сумма (₽)</label>
+            <input type="number" id="trans-amount" placeholder="0.00" step="0.01" min="0">
+        </div>
+        <div class="form-group">
+            <label data-i18n="categoryLabel">Категория</label>
+            <select id="trans-category"></select>
+        </div>
+        <div class="form-group">
+            <label data-i18n="dateLabel">Дата</label>
+            <input type="date" id="trans-date">
+        </div>
+        <div class="form-group">
+            <label data-i18n="noteLabel">Примечание</label>
+            <textarea id="trans-note" rows="2" placeholder="Необязательное описание..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="saveTransaction()" data-i18n="saveBtn">Сохранить</button>
+        <button class="btn-secondary" onclick="closeModal()" data-i18n="cancelBtn">Отмена</button>
+        <hr style="margin: 16px 0; border-color: #e5e7eb;">
+        <button class="btn-outline" onclick="openScanner()" data-i18n="scanReceiptBtn">📸 Сканировать чек</button>
+    </div>
+</div>
+
+<!-- Scanner Modal -->
+<div class="modal-overlay" id="scanner-overlay">
+    <div class="modal" style="padding-bottom: 24px;">
+        <h3 data-i18n="scanTitle">Сканирование чека</h3>
+        <div class="scanner-container">
+            <video id="scanner-video" autoplay playsinline muted></video>
+            <canvas id="scanner-canvas" style="display:none;"></canvas>
+            <div class="ocr-status" id="ocr-status" data-i18n="scanReady">Наведите камеру на чек</div>
+            <div class="scan-actions">
+                <button class="btn-capture" onclick="captureImage()" data-i18n="captureBtn">📷 Сделать фото</button>
+                <button class="btn-close-scan" onclick="closeScanner()" data-i18n="cancelBtn">Отмена</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FABs -->
+<button class="fab" onclick="openModal()">+</button>
+<button class="fab fab-scan" onclick="openScanner()">📸</button>
+
+<script>
+    // ===== ЛОКАЛИЗАЦИЯ =====
+    const translations = {
+        en: {
+            appTitle: '🧾 Tax Tracker',
+            tabDashboard: 'Dashboard',
+            tabIncome: 'Income',
+            tabExpenses: 'Expenses',
+            modalAddTitle: 'Add Transaction',
+            modalEditTitle: 'Edit Transaction',
+            typeLabel: 'Type',
+            incomeOption: 'Income',
+            expenseOption: 'Expense',
+            amountLabel: 'Amount (₽)',
+            categoryLabel: 'Category',
+            dateLabel: 'Date',
+            noteLabel: 'Note',
+            saveBtn: 'Save',
+            cancelBtn: 'Cancel',
+            scanReceiptBtn: '📸 Scan Receipt',
+            scanTitle: 'Scan Receipt',
+            scanReady: 'Point camera at receipt',
+            captureBtn: '📷 Take Photo',
+            catClientPayment: 'Client payment',
+            catProductSale: 'Product sale',
+            catAffiliate: 'Affiliate',
+            catOtherIncome: 'Other income',
+            catHomeOffice: 'Home office',
+            catSoftware: 'Software',
+            catInternet: 'Internet',
+            catEducation: 'Education',
+            catTravel: 'Travel',
+            catOtherExpense: 'Other expense',
+            catGroceries: 'Groceries',
+            catTransport: 'Transport',
+            catUtilities: 'Utilities',
+            catRent: 'Rent',
+            taxSystemLabel: 'Tax system',
+            taxSelfEmployed4: 'Self-employed (4%)',
+            taxSelfEmployed6: 'Self-employed (6%)',
+            taxUSN6: 'USN 6% (income)',
+            taxUSN15: 'USN 15% (profit)',
+            taxNDFL13: 'NDFL 13%',
+            estimatedTax: 'Estimated Tax',
+            taxDisclaimer: 'Approximate calculation, consult a tax specialist.',
+            totalIncome: 'Total Income',
+            totalExpenses: 'Total Expenses',
+            netProfit: 'Net Profit',
+            deleteConfirm: 'Delete this transaction?',
+            noIncome: 'No income recorded yet.',
+            noExpenses: 'No expenses recorded yet.',
+            dataStored: 'Data stored locally on your device',
+            rub: '₽',
+            showTaxCalc: 'Show tax calculation',
+            hideTaxCalc: 'Hide tax calculation'
+        },
+        ru: {
+            appTitle: '🧾 Налоговый трекер',
+            tabDashboard: 'Панель',
+            tabIncome: 'Доходы',
+            tabExpenses: 'Расходы',
+            modalAddTitle: 'Добавить операцию',
+            modalEditTitle: 'Редактировать операцию',
+            typeLabel: 'Тип',
+            incomeOption: 'Доход',
+            expenseOption: 'Расход',
+            amountLabel: 'Сумма (₽)',
+            categoryLabel: 'Категория',
+            dateLabel: 'Дата',
+            noteLabel: 'Примечание',
+            saveBtn: 'Сохранить',
+            cancelBtn: 'Отмена',
+            scanReceiptBtn: '📸 Сканировать чек',
+            scanTitle: 'Сканирование чека',
+            scanReady: 'Наведите камеру на чек',
+            captureBtn: '📷 Сделать фото',
+            catClientPayment: 'Оплата клиента',
+            catProductSale: 'Продажа товаров',
+            catAffiliate: 'Партнёрка',
+            catOtherIncome: 'Прочие доходы',
+            catHomeOffice: 'Домашний офис',
+            catSoftware: 'ПО',
+            catInternet: 'Интернет',
+            catEducation: 'Образование',
+            catTravel: 'Командировки',
+            catOtherExpense: 'Прочие расходы',
+            catGroceries: 'Продукты',
+            catTransport: 'Транспорт',
+            catUtilities: 'Коммунальные услуги',
+            catRent: 'Аренда',
+            taxSystemLabel: 'Система налогообложения',
+            taxSelfEmployed4: 'Самозанятый (4%)',
+            taxSelfEmployed6: 'Самозанятый (6%)',
+            taxUSN6: 'УСН 6% (доходы)',
+            taxUSN15: 'УСН 15% (прибыль)',
+            taxNDFL13: 'НДФЛ 13%',
+            estimatedTax: 'Ориентировочный налог',
+            taxDisclaimer: 'Приблизительный расчёт, проконсультируйтесь с налоговым специалистом.',
+            totalIncome: 'Всего доходов',
+            totalExpenses: 'Всего расходов',
+            netProfit: 'Чистая прибыль',
+            deleteConfirm: 'Удалить эту операцию?',
+            noIncome: 'Доходов пока нет.',
+            noExpenses: 'Расходов пока нет.',
+            dataStored: 'Данные хранятся локально на вашем устройстве',
+            rub: '₽',
+            showTaxCalc: 'Показать расчёт налога',
+            hideTaxCalc: 'Скрыть расчёт налога'
+        }
+    };
+
+    let currentLang = localStorage.getItem('taxLang') || 'ru';
+    let showTaxBlock = localStorage.getItem('showTaxBlock') === 'true'; // по умолчанию скрыт
+
+    // ===== КАТЕГОРИИ =====
+    const categoryKeys = [
+        'catClientPayment', 'catProductSale', 'catAffiliate', 'catOtherIncome',
+        'catHomeOffice', 'catSoftware', 'catInternet', 'catEducation', 'catTravel', 'catOtherExpense',
+        'catGroceries', 'catTransport', 'catUtilities', 'catRent'
+    ];
+
+    function getCategoryOptions() {
+        const lang = currentLang;
+        return categoryKeys.map(key => ({
+            value: translations.en[key] || key,
+            label: translations[lang][key] || key
+        }));
+    }
+
+    function populateCategoryOptions() {
+        const select = document.getElementById('trans-category');
+        const currentVal = select.value;
+        const options = getCategoryOptions();
+        select.innerHTML = options.map(opt =>
+            `<option value="${opt.value}">${opt.label}</option>`
+        ).join('');
+        if (currentVal) {
+            const exists = Array.from(select.options).some(o => o.value === currentVal);
+            if (exists) select.value = currentVal;
+        }
+    }
+
+    // ===== ФУНКЦИЯ ПЕРЕВОДА КАТЕГОРИИ =====
+    function translateCategory(catValue) {
+        const lang = currentLang;
+        // Ищем ключ по английскому значению
+        for (let key of categoryKeys) {
+            if (translations.en[key] === catValue) {
+                return translations[lang][key] || catValue;
+            }
+        }
+        return catValue; // если не нашли, возвращаем как есть
+    }
+
+    // ===== СОСТОЯНИЕ =====
+    let transactions = JSON.parse(localStorage.getItem('taxTrackerTransactions')) || [];
+    let editingId = null;
+    let taxSystem = localStorage.getItem('taxSystem') || 'usn15';
+
+    // ===== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ =====
+    function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    function t(key) {
+        return translations[currentLang][key] || key;
+    }
+
+    // ===== РЕНДЕРИНГ =====
+    function renderIncome() {
+        const container = document.getElementById('income-list');
+        const incomeTransactions = transactions.filter(t => t.type === 'income').sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (incomeTransactions.length === 0) {
+            container.innerHTML = `<div class="empty">${t('noIncome')}</div>`;
+            return;
+        }
+        container.innerHTML = incomeTransactions.map(tx => `
+            <div class="transaction-card">
+                <div class="transaction-info">
+                    <h4>${translateCategory(tx.category)}</h4>
+                    <div class="meta">${tx.date} ${tx.note ? '· ' + tx.note : ''}</div>
+                </div>
+                <div class="transaction-amount income-amount">+${tx.amount.toFixed(2)} ${t('rub')}</div>
+                <button class="delete-btn" onclick="deleteTransaction('${tx.id}')">🗑</button>
+            </div>
+        `).join('');
+    }
+
+    function renderExpenses() {
+        const container = document.getElementById('expenses-list');
+        const expenseTransactions = transactions.filter(t => t.type === 'expense').sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (expenseTransactions.length === 0) {
+            container.innerHTML = `<div class="empty">${t('noExpenses')}</div>`;
+            return;
+        }
+        container.innerHTML = expenseTransactions.map(tx => `
+            <div class="transaction-card">
+                <div class="transaction-info">
+                    <h4>${translateCategory(tx.category)}</h4>
+                    <div class="meta">${tx.date} ${tx.note ? '· ' + tx.note : ''}</div>
+                </div>
+                <div class="transaction-amount expense-amount">-${tx.amount.toFixed(2)} ${t('rub')}</div>
+                <button class="delete-btn" onclick="deleteTransaction('${tx.id}')">🗑</button>
+            </div>
+        `).join('');
+    }
+
+    function renderDashboard() {
+        const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+        const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+        const netProfit = totalIncome - totalExpenses;
+
+        let tax = 0;
+        let taxRate = 0;
+        let base = 0;
+        switch (taxSystem) {
+            case 'self4': taxRate = 0.04; base = totalIncome; tax = base * taxRate; break;
+            case 'self6': taxRate = 0.06; base = totalIncome; tax = base * taxRate; break;
+            case 'usn6': taxRate = 0.06; base = totalIncome; tax = base * taxRate; break;
+            case 'usn15': taxRate = 0.15; base = Math.max(0, netProfit); tax = base * taxRate; break;
+            case 'ndfl13': taxRate = 0.13; base = totalIncome; tax = base * taxRate; break;
+            default: tax = 0;
+        }
+
+        const container = document.getElementById('dashboard-content');
+        let taxBlockHtml = '';
+        if (showTaxBlock) {
+            taxBlockHtml = `
+                <div class="tax-estimate" id="taxBlock">
+                    <div class="tax-selector">
+                        <label style="font-size:0.85rem; font-weight:600;">${t('taxSystemLabel')}</label>
+                        <select id="taxSystemSelect" onchange="changeTaxSystem(this.value)">
+                            <option value="self4" ${taxSystem==='self4'?'selected':''}>${t('taxSelfEmployed4')}</option>
+                            <option value="self6" ${taxSystem==='self6'?'selected':''}>${t('taxSelfEmployed6')}</option>
+                            <option value="usn6" ${taxSystem==='usn6'?'selected':''}>${t('taxUSN6')}</option>
+                            <option value="usn15" ${taxSystem==='usn15'?'selected':''}>${t('taxUSN15')}</option>
+                            <option value="ndfl13" ${taxSystem==='ndfl13'?'selected':''}>${t('taxNDFL13')}</option>
+                        </select>
+                    </div>
+                    <h3 style="margin-top:10px;">🧾 ${t('estimatedTax')}</h3>
+                    <div class="value" style="color:#2563eb;">${tax.toFixed(2)} ${t('rub')}</div>
+                    <p style="font-size:0.8rem;color:#6b7280;margin-top:6px;">${t('taxDisclaimer')}</p>
+                </div>
+            `;
+        }
+
+        container.innerHTML = `
+            <div class="stat-card">
+                <div class="show-tax-toggle">
+                    <input type="checkbox" id="showTaxCheckbox" ${showTaxBlock ? 'checked' : ''} onchange="toggleTaxBlock(this.checked)">
+                    <label for="showTaxCheckbox">${showTaxBlock ? t('hideTaxCalc') : t('showTaxCalc')}</label>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="stat-card">
+                    <h3>💰 ${t('totalIncome')}</h3>
+                    <div class="value positive">${totalIncome.toFixed(2)} ${t('rub')}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📉 ${t('totalExpenses')}</h3>
+                    <div class="value negative">${totalExpenses.toFixed(2)} ${t('rub')}</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <h3>📊 ${t('netProfit')}</h3>
+                <div class="value ${netProfit >= 0 ? 'positive' : 'negative'}">${netProfit.toFixed(2)} ${t('rub')}</div>
+            </div>
+            ${taxBlockHtml}
+            <p style="font-size:0.8rem;color:#9ca3af;text-align:center;margin-top:12px;">${t('dataStored')}</p>
+        `;
+        // обновить состояние чекбокса
+        const cb = document.getElementById('showTaxCheckbox');
+        if (cb) {
+            cb.checked = showTaxBlock;
+            const label = cb.nextElementSibling;
+            if (label) label.textContent = showTaxBlock ? t('hideTaxCalc') : t('showTaxCalc');
+        }
+    }
+
+    function toggleTaxBlock(checked) {
+        showTaxBlock = checked;
+        localStorage.setItem('showTaxBlock', String(checked));
+        renderDashboard();
+    }
+
+    function changeTaxSystem(value) {
+        taxSystem = value;
+        localStorage.setItem('taxSystem', value);
+        renderDashboard();
+    }
+
+    // ===== УДАЛЕНИЕ =====
+    function deleteTransaction(id) {
+        if (confirm(t('deleteConfirm'))) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveAndRefresh();
+        }
+    }
+
+    // ===== СОХРАНЕНИЕ =====
+    function saveTransaction() {
+        const type = document.getElementById('trans-type').value;
+        const amount = parseFloat(document.getElementById('trans-amount').value);
+        const category = document.getElementById('trans-category').value;
+        const date = document.getElementById('trans-date').value;
+        const note = document.getElementById('trans-note').value.trim();
+
+        if (!amount || amount <= 0) {
+            alert(t('amountLabel') + ' - введите корректную сумму');
+            return;
+        }
+        if (!date) {
+            alert(t('dateLabel') + ' - выберите дату');
+            return;
+        }
+
+        if (editingId) {
+            const t = transactions.find(tx => tx.id === editingId);
+            if (t) {
+                t.type = type;
+                t.amount = amount;
+                t.category = category;
+                t.date = date;
+                t.note = note;
+            }
+        } else {
+            transactions.push({
+                id: generateId(),
+                type,
+                amount,
+                category,
+                date,
+                note
+            });
+        }
+
+        saveAndRefresh();
+        closeModal();
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('taxTrackerTransactions', JSON.stringify(transactions));
+        renderIncome();
+        renderExpenses();
+        renderDashboard();
+    }
+
+    // ===== МОДАЛЬНОЕ ОКНО =====
+    function openModal(id = null) {
+        editingId = id;
+        if (id) {
+            const tx = transactions.find(t => t.id === id);
+            if (tx) {
+                document.getElementById('modal-title').textContent = t('modalEditTitle');
+                document.getElementById('trans-type').value = tx.type;
+                document.getElementById('trans-amount').value = tx.amount;
+                document.getElementById('trans-category').value = tx.category;
+                document.getElementById('trans-date').value = tx.date;
+                document.getElementById('trans-note').value = tx.note || '';
+            }
+        } else {
+            document.getElementById('modal-title').textContent = t('modalAddTitle');
+            document.getElementById('trans-type').value = 'income';
+            document.getElementById('trans-amount').value = '';
+            document.getElementById('trans-category').value = 'Client payment';
+            document.getElementById('trans-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('trans-note').value = '';
+        }
+        populateCategoryOptions();
+        updateModalTexts();
+        document.getElementById('modal-overlay').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('modal-overlay').classList.remove('open');
+    }
+
+    function updateModalTexts() {
+        document.querySelectorAll('#modal-overlay [data-i18n]').forEach(el => {
+            const key = el.dataset.i18n;
+            if (translations[currentLang][key] !== undefined) {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.placeholder = translations[currentLang][key];
+                } else {
+                    el.textContent = translations[currentLang][key];
+                }
+            }
+        });
+        document.querySelectorAll('#modal-overlay select [data-i18n]').forEach(opt => {
+            const key = opt.dataset.i18n;
+            if (translations[currentLang][key] !== undefined) {
+                opt.textContent = translations[currentLang][key];
+            }
+        });
+        const title = document.getElementById('modal-title');
+        const key = editingId ? 'modalEditTitle' : 'modalAddTitle';
+        title.textContent = translations[currentLang][key] || key;
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    // ===== СКАНЕР =====
+    let scannerStream = null;
+    let scannerActive = false;
+
+    function openScanner() {
+        document.getElementById('scanner-overlay').classList.add('open');
+        startScanner();
+    }
+
+    function closeScanner() {
+        document.getElementById('scanner-overlay').classList.remove('open');
+        stopScanner();
+    }
+
+    function startScanner() {
+        if (scannerActive) return;
+        const video = document.getElementById('scanner-video');
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 } } })
+            .then(stream => {
+                scannerStream = stream;
+                video.srcObject = stream;
+                video.setAttribute('playsinline', '');
+                video.play();
+                scannerActive = true;
+                document.getElementById('ocr-status').textContent = t('scanReady');
+            })
+            .catch(err => {
+                alert('Не удалось получить доступ к камере. Проверьте разрешения и используйте HTTPS.');
+                console.error(err);
+                closeScanner();
+            });
+    }
+
+    function stopScanner() {
+        if (scannerStream) {
+            scannerStream.getTracks().forEach(track => track.stop());
+            scannerStream = null;
+        }
+        scannerActive = false;
+        const video = document.getElementById('scanner-video');
+        video.srcObject = null;
+        document.getElementById('ocr-status').textContent = '';
+    }
+
+    function captureImage() {
+        if (!scannerActive) {
+            alert('Камера не активна. Попробуйте ещё раз.');
+            return;
+        }
+        const video = document.getElementById('scanner-video');
+        const canvas = document.getElementById('scanner-canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/png');
+        document.getElementById('ocr-status').textContent = 'Распознавание...';
+        recognizeText(imageData);
+    }
+
+    function recognizeText(imageData) {
+        Tesseract.recognize(
+            imageData,
+            'rus+eng',
+            { logger: m => console.log(m) }
+        ).then(({ data: { text } }) => {
+            document.getElementById('ocr-status').textContent = 'Распознано! Проверьте данные.';
+            parseReceiptData(text);
+            closeScanner();
+        }).catch(err => {
+            document.getElementById('ocr-status').textContent = 'Ошибка распознавания. Попробуйте ещё раз.';
+            console.error(err);
+        });
+    }
+
+    function parseReceiptData(text) {
+        let amount = null;
+        let date = null;
+        const amountPatterns = [
+            /(?:итого|сумма|всего|total|amount)[:\s]*([\d,]+(?:[.,]\d{2})?)/i,
+            /([\d,]+(?:[.,]\d{2})?)\s*(?:руб|₽|rur|rub)/i,
+            /(\d+[\.,]\d{2})\s*$/m
+        ];
+        for (let pattern of amountPatterns) {
+            const match = text.match(pattern);
+            if (match) {
+                let raw = match[1].replace(/,/g, '.');
+                amount = parseFloat(raw);
+                if (!isNaN(amount) && amount > 0) break;
+            }
+        }
+
+        const datePatterns = [
+            /(\d{2}[./]\d{2}[./]\d{4})/,
+            /(\d{4}-\d{2}-\d{2})/
+        ];
+        for (let pattern of datePatterns) {
+            const match = text.match(pattern);
+            if (match) {
+                let raw = match[1];
+                if (raw.includes('.')) {
+                    const parts = raw.split('.');
+                    if (parts.length === 3) date = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                } else if (raw.includes('/')) {
+                    const parts = raw.split('/');
+                    if (parts.length === 3) date = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                } else if (raw.includes('-')) {
+                    date = raw;
+                }
+                break;
+            }
+        }
+        if (!date) {
+            date = new Date().toISOString().split('T')[0];
+        }
+
+        if (amount !== null && amount > 0) {
+            document.getElementById('trans-amount').value = amount.toFixed(2);
+        } else {
+            alert('Не удалось распознать сумму. Заполните вручную.');
+        }
+        document.getElementById('trans-date').value = date;
+
+        const lower = text.toLowerCase();
+        let category = 'Other expense';
+        if (lower.includes('продукт') || lower.includes('супермаркет') || lower.includes('магазин') || lower.includes('grocery')) {
+            category = 'Groceries';
+        } else if (lower.includes('транспорт') || lower.includes('такси') || lower.includes('метро') || lower.includes('bus')) {
+            category = 'Transport';
+        } else if (lower.includes('коммунал') || lower.includes('свет') || lower.includes('вода') || lower.includes('газ')) {
+            category = 'Utilities';
+        } else if (lower.includes('аренда') || lower.includes('rent')) {
+            category = 'Rent';
+        } else if (lower.includes('интернет') || lower.includes('телефон') || lower.includes('сотовая')) {
+            category = 'Internet';
+        } else if (lower.includes('обуч') || lower.includes('курс') || lower.includes('education')) {
+            category = 'Education';
+        } else if (lower.includes('софт') || lower.includes('программ') || lower.includes('software')) {
+            category = 'Software';
+        } else if (lower.includes('офис') || lower.includes('канц') || lower.includes('home office')) {
+            category = 'Home office';
+        }
+
+        const select = document.getElementById('trans-category');
+        const options = Array.from(select.options);
+        const found = options.find(opt => opt.value === category);
+        if (found) {
+            select.value = category;
+        } else {
+            select.value = 'Other expense';
+        }
+
+        const modalOverlay = document.getElementById('modal-overlay');
+        if (!modalOverlay.classList.contains('open')) {
+            openModal();
+        }
+        document.getElementById('trans-type').value = 'expense';
+        document.getElementById('modal-title').textContent = t('modalAddTitle');
+        alert('Данные чека подставлены. Проверьте и сохраните.');
+    }
+
+    document.getElementById('scanner-overlay').addEventListener('click', function(e) {
+        if (e.target === this) closeScanner();
+    });
+
+    // ===== ВКЛАДКИ =====
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            const viewId = this.dataset.tab + '-view';
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        });
+    });
+
+    // ===== ЯЗЫК =====
+    function setLanguage(lang) {
+        if (!translations[lang]) return;
+        currentLang = lang;
+        localStorage.setItem('taxLang', lang);
+        // обновляем все элементы с data-i18n
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.dataset.i18n;
+            if (translations[lang][key] !== undefined) {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.placeholder = translations[lang][key];
+                } else {
+                    el.textContent = translations[lang][key];
+                }
+            }
+        });
+        document.querySelectorAll('select [data-i18n]').forEach(opt => {
+            const key = opt.dataset.i18n;
+            if (translations[lang][key] !== undefined) {
+                opt.textContent = translations[lang][key];
+            }
+        });
+        // вкладки
+        document.querySelectorAll('.tab[data-i18n]').forEach(tab => {
+            const key = tab.dataset.i18n;
+            if (translations[lang][key] !== undefined) {
+                tab.textContent = translations[lang][key];
+            }
+        });
+        // обновить категории
+        populateCategoryOptions();
+        // обновить модалку (если открыта)
+        updateModalTexts();
+        // обновить чекбокс в дашборде
+        renderDashboard();
+        // переключить активную кнопку языка
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.lang === lang);
+        });
+        // обновить списки
+        renderIncome();
+        renderExpenses();
+    }
+
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    function init() {
+        setLanguage(currentLang);
+        const dateInput = document.getElementById('trans-date');
+        if (!dateInput.value) {
+            dateInput.value = new Date().toISOString().split('T')[0];
+        }
+        renderIncome();
+        renderExpenses();
+        renderDashboard();
+    }
+
+    init();
+</script>
+
+</body>
+</html>
